@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无限跑酷大冒险</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 900px;
+            max-width: 95%;
+            margin: 0 auto;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 2px solid #0f3460;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .score-container {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .score-value {
+            color: #ffd700;
+            font-size: 32px;
+            margin-left: 10px;
+        }
+        
+        .speed-container {
+            font-size: 20px;
+            font-weight: bold;
+            margin-left: 30px;
+            color: #4cc9f0;
+        }
+        
+        .speed-value {
+            color: #ff6b81;
+            font-size: 26px;
+            margin-left: 10px;
+        }
+        
+        .jump-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: 20px;
+        }
+        
+        .jump-dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background-color: #4cc9f0;
+            opacity: 0.3;
+            transition: all 0.3s;
+        }
+        
+        .jump-dot.active {
+            opacity: 1;
+            transform: scale(1.2);
+            box-shadow: 0 0 5px #4cc9f0;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(to bottom, #0f3460, #1a1a2e);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #0a2444;
+        }
+        
+        button:hover {
+            background: linear-gradient(to bottom, #133d75, #1a1a2e);
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0a2444;
+        }
+        
+        #gameCanvas {
+            background-color: #111a2e;
+            border-radius: 10px;
+            border: 4px solid #0f3460;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: block;
+            cursor: pointer;
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            border: 2px solid #0f3460;
+            max-width: 900px;
+            width: 100%;
+        }
+        
+        .instructions h3 {
+            color: #4cc9f0;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .instructions-list {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .instruction-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .key {
+            background: #0f3460;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            z-index: 10;
+        }
+        
+        .game-over h2 {
+            font-size: 48px;
+            color: #ff4757;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 71, 87, 0.7);
+        }
+        
+        .final-score {
+            font-size: 36px;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+        
+        .score-history {
+            background: rgba(15, 52, 96, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            width: 80%;
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        .score-history h3 {
+            color: #4cc9f0;
+            margin-bottom: 15px;
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-score {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        .high-score {
+            color: #ff4757;
+            font-size: 28px;
+            margin: 15px 0;
+        }
+        
+        .character {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            background-color: #4cc9f0;
+            border-radius: 10px 10px 0 0;
+            z-index: 5;
+            transition: transform 0.1s;
+        }
+        
+        .character::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 10px;
+            width: 15px;
+            height: 15px;
+            background-color: white;
+            border-radius: 50%;
+            box-shadow: 25px 0 0 white;
+        }
+        
+        .character::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            width: 15px;
+            height: 25px;
+            background-color: #0f3460;
+            border-radius: 5px;
+            box-shadow: 25px 0 0 #0f3460;
+        }
+        
+        .jumping {
+            animation: jump 0.7s ease-out;
+        }
+        
+        .double-jump {
+            animation: doubleJump 0.6s ease-out;
+        }
+        
+        @keyframes jump {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-120px); }
+            100% { transform: translateY(0); }
+        }
+        
+        @keyframes doubleJump {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-85px); }
+            100% { transform: translateY(0); }
+        }
+        
+        .dead {
+            transform: rotate(90deg);
+            background-color: #ff4757;
+            transition: transform 0.5s, background-color 0.5s;
+        }
+        
+        @media (max-width: 768px) {
+            .game-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .instructions-list {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+            
+            .score-history {
+                width: 95%;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div style="display: flex; align-items: center; flex-wrap: wrap;">
+                <div class="score-container">
+                    分数: <span id="scoreValue" class="score-value">0</span>
+                </div>
+                <div class="speed-container">
+                    速度: <span id="speedValue" class="speed-value">3.0</span>
+                </div>
+                <div class="jump-indicator">
+                    <div id="jumpDot1" class="jump-dot active"></div>
+                    <div id="jumpDot2" class="jump-dot"></div>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="startBtn">开始游戏</button>
+                <button id="pauseBtn">暂停</button>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas" width="900" height="400"></canvas>
+        
+        <div id="gameOverScreen" class="game-over">
+            <h2>游戏结束!</h2>
+            <div class="final-score">本次得分: <span id="finalScore">0</span></div>
+            <div class="high-score">历史最高分: <span id="highScore">0</span></div>
+            
+            <div class="score-history">
+                <h3>历史分数记录</h3>
+                <div id="historyList"></div>
+            </div>
+            
+            <button id="playAgainBtn" style="margin-top: 30px;">再玩一次</button>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <h3>游戏说明</h3>
+        <div class="instructions-list">
+            <div class="instruction-item">
+                <div class="key">空格键</div>
+                <div>或</div>
+                <div class="key">点击屏幕</div>
+                <div>跳跃/二段跳</div>
+            </div>
+            <div class="instruction-item">
+                <div class="key">⭐</div>
+                <div>收集星星获得额外分数</div>
+            </div>
+            <div class="instruction-item">
+                <div>最多可以连续跳两次！避开障碍物和怪物，只有一条命!</div>
+            </div>
+            <div class="instruction-item">
+                <div>游戏速度会随时间缓慢增加，难度逐渐提升！</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取Canvas和上下文
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 游戏状态变量
+        let gameRunning = false;
+        let gamePaused = false;
+        let score = 0;
+        let gameSpeed = 3.0; // 初始速度
+        let lastTime = 0;
+        let animationId = null;
+        let pauseStartTime = 0;
+        let gameElapsedTime = 0; // 游戏运行时间（毫秒）
+        
+        // 历史分数存储
+        let scoreHistory = [];
+        let highScore = 0;
+        let totalGamesPlayed = 0; // 总游戏次数计数器
+        
+        // 初始化历史分数
+        function initScoreHistory() {
+            // 从localStorage加载历史分数
+            const savedHistory = localStorage.getItem('runScoreHistory');
+            const savedHighScore = localStorage.getItem('runHighScore');
+            const savedTotalGames = localStorage.getItem('runTotalGames');
+            
+            if (savedHistory) {
+                scoreHistory = JSON.parse(savedHistory);
+            } else {
+                scoreHistory = [];
+            }
+            
+            if (savedHighScore) {
+                highScore = parseInt(savedHighScore);
+            } else {
+                highScore = 0;
+            }
+            
+            if (savedTotalGames) {
+                totalGamesPlayed = parseInt(savedTotalGames);
+            } else {
+                totalGamesPlayed = 0;
+            }
+            
+            updateHighScoreDisplay();
+            updateHistoryDisplay();
+        }
+        
+        // 保存当前分数到历史记录
+        function saveScore() {
+            if (score > 0) {
+                // 增加总游戏次数
+                totalGamesPlayed++;
+                
+                // 添加当前分数到历史记录
+                scoreHistory.unshift({
+                    score: score,
+                    date: new Date().toLocaleDateString(),
+                    gameNumber: totalGamesPlayed // 记录这是第几次游戏
+                });
+                
+                // 只保留最近10条记录
+                if (scoreHistory.length > 10) {
+                    scoreHistory = scoreHistory.slice(0, 10);
+                }
+                
+                // 更新最高分
+                if (score > highScore) {
+                    highScore = score;
+                }
+                
+                // 保存到localStorage
+                localStorage.setItem('runScoreHistory', JSON.stringify(scoreHistory));
+                localStorage.setItem('runHighScore', highScore.toString());
+                localStorage.setItem('runTotalGames', totalGamesPlayed.toString());
+                
+                // 更新显示
+                updateHighScoreDisplay();
+                updateHistoryDisplay();
+            }
+        }
+        
+        // 更新最高分显示
+        function updateHighScoreDisplay() {
+            document.getElementById('highScore').textContent = highScore;
+        }
+        
+        // 更新历史记录显示
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+            
+            if (scoreHistory.length === 0) {
+                historyList.innerHTML = '<div style="color: #aaa; padding: 20px;">暂无历史记录</div>';
+                return;
+            }
+            
+            // 显示最近5条记录
+            const displayCount = Math.min(scoreHistory.length, 5);
+            for (let i = 0; i < displayCount; i++) {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <span>第${scoreHistory[i].gameNumber}次游戏</span>
+                    <span class="history-score">${scoreHistory[i].score} 分</span>
+                    <span>${scoreHistory[i].date}</span>
+                `;
+                historyList.appendChild(historyItem);
+            }
+        }
+        
+        // 更新速度显示
+        function updateSpeedDisplay() {
+            document.getElementById('speedValue').textContent = gameSpeed.toFixed(1);
+        }
+        
+        // 玩家角色
+        const player = {
+            x: 100,
+            y: canvas.height - 100,
+            width: 60,
+            height: 80,
+            jumping: false,
+            doubleJumpAvailable: true,
+            jumpCount: 0,
+            jumpVelocity: 0,
+            jumpPower: 17,
+            doubleJumpPower: 13,
+            gravity: 0.38,
+            color: '#4cc9f0'
+        };
+        
+        // 游戏元素数组
+        let obstacles = [];
+        let powerUps = [];
+        let monsters = [];
+        
+        // 地面
+        const ground = {
+            y: canvas.height - 20,
+            height: 20
+        };
+        
+        // 初始化游戏
+        function initGame() {
+            score = 0;
+            gameSpeed = 3.0;
+            gameElapsedTime = 0;
+            player.x = 100;
+            player.y = canvas.height - 100;
+            player.jumping = false;
+            player.jumpCount = 0;
+            player.doubleJumpAvailable = true;
+            player.jumpVelocity = 0;
+            
+            obstacles = [];
+            powerUps = [];
+            monsters = [];
+            
+            updateJumpIndicator();
+            updateSpeedDisplay();
+            document.getElementById('scoreValue').textContent = '0';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            
+            // 初始创建元素
+            createObstacle(canvas.width + 300);
+            createPowerUp(canvas.width + 600);
+            createMonster(canvas.width + 900);
+        }
+        
+        // 更新跳跃指示器
+        function updateJumpIndicator() {
+            const jumpDot1 = document.getElementById('jumpDot1');
+            const jumpDot2 = document.getElementById('jumpDot2');
+            
+            if (player.jumpCount === 0) {
+                jumpDot1.classList.add('active');
+                jumpDot2.classList.remove('active');
+            } else if (player.jumpCount === 1) {
+                jumpDot1.classList.remove('active');
+                jumpDot2.classList.add('active');
+            } else {
+                jumpDot1.classList.remove('active');
+                jumpDot2.classList.remove('active');
+            }
+        }
+        
+        // 创建障碍物
+        function createObstacle(xPos = canvas.width) {
+            // 调整障碍物生成概率到适中水平
+            if (Math.random() > 0.5) return;
+            
+            // 检查距离最近的障碍物，确保有足够距离
+            if (obstacles.length > 0) {
+                const lastObstacle = obstacles[obstacles.length - 1];
+                // 设置障碍物之间的最小距离
+                const minDistance = 350;
+                if (xPos - lastObstacle.x < minDistance) return;
+            }
+            
+            const types = [
+                { width: 40, height: 60, color: '#ff4757' },
+                { width: 60, height: 40, color: '#ff7f50' },
+                { width: 50, height: 50, color: '#ff6b81' }
+            ];
+            
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            obstacles.push({
+                x: xPos,
+                y: canvas.height - ground.height - type.height,
+                width: type.width,
+                height: type.height,
+                color: type.color
+            });
+        }
+        
+        // 创建怪物
+        function createMonster(xPos = canvas.width) {
+            // 调整怪物生成概率
+            if (Math.random() > 0.3) return;
+            
+            // 检查距离最近的怪物，确保有足够距离
+            if (monsters.length > 0) {
+                const lastMonster = monsters[monsters.length - 1];
+                const minDistance = 600;
+                if (xPos - lastMonster.x < minDistance) return;
+            }
+            
+            monsters.push({
+                x: xPos,
+                y: canvas.height - ground.height - 70,
+                width: 70,
+                height: 70,
+                color: '#8c7ae6'
+            });
+        }
+        
+        // 创建道具（星星）
+        function createPowerUp(xPos = canvas.width) {
+            // 调整道具生成概率
+            if (Math.random() > 0.4) return;
+            
+            const height = 80 + Math.random() * 120;
+            
+            powerUps.push({
+                x: xPos,
+                y: canvas.height - ground.height - height,
+                width: 30,
+                height: 30,
+                color: '#ffd700',
+                collected: false
+            });
+        }
+        
+        // 绘制玩家角色
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // 绘制眼睛
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(player.x + 15, player.y + 20, 8, 0, Math.PI * 2);
+            ctx.arc(player.x + 45, player.y + 20, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制眼珠
+            ctx.fillStyle = '#1a1a2e';
+            ctx.beginPath();
+            ctx.arc(player.x + 15, player.y + 20, 4, 0, Math.PI * 2);
+            ctx.arc(player.x + 45, player.y + 20, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制腿部
+            ctx.fillStyle = '#0f3460';
+            ctx.fillRect(player.x + 10, player.y + player.height - 10, 15, 25);
+            ctx.fillRect(player.x + 35, player.y + player.height - 10, 15, 25);
+            
+            // 如果二段跳可用，在角色周围绘制特效
+            if (player.doubleJumpAvailable && player.jumpCount === 1) {
+                ctx.strokeStyle = '#4cc9f0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(
+                    player.x + player.width/2,
+                    player.y + player.height/2,
+                    player.width/2 + 10,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.stroke();
+            }
+        }
+        
+        // 绘制地面
+        function drawGround() {
+            ctx.fillStyle = '#0f3460';
+            ctx.fillRect(0, ground.y, canvas.width, ground.height);
+            
+            // 地面纹理
+            ctx.fillStyle = '#133d75';
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.fillRect(i, ground.y, 20, ground.height);
+            }
+        }
+        
+        // 绘制障碍物
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                ctx.fillStyle = obstacle.color;
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                
+                // 添加一些纹理
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.fillRect(obstacle.x + 5, obstacle.y + 5, obstacle.width - 10, 10);
+            });
+        }
+        
+        // 绘制怪物
+        function drawMonsters() {
+            monsters.forEach(monster => {
+                ctx.fillStyle = monster.color;
+                ctx.beginPath();
+                ctx.ellipse(
+                    monster.x + monster.width/2, 
+                    monster.y + monster.height/2, 
+                    monster.width/2, 
+                    monster.height/2, 
+                    0, 0, Math.PI * 2
+                );
+                ctx.fill();
+                
+                // 绘制眼睛
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(monster.x + monster.width/3, monster.y + monster.height/3, 8, 0, Math.PI * 2);
+                ctx.arc(monster.x + 2*monster.width/3, monster.y + monster.height/3, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制眼珠
+                ctx.fillStyle = '#1a1a2e';
+                ctx.beginPath();
+                ctx.arc(monster.x + monster.width/3, monster.y + monster.height/3, 4, 0, Math.PI * 2);
+                ctx.arc(monster.x + 2*monster.width/3, monster.y + monster.height/3, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制嘴巴
+                ctx.strokeStyle = '#1a1a2e';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(
+                    monster.x + monster.width/2, 
+                    monster.y + 2*monster.height/3, 
+                    15, 
+                    0, Math.PI, false
+                );
+                ctx.stroke();
+            });
+        }
+        
+        // 绘制道具
+        function drawPowerUps() {
+            powerUps.forEach(powerUp => {
+                if (powerUp.collected) return;
+                
+                ctx.fillStyle = powerUp.color;
+                
+                // 绘制星星
+                drawStar(
+                    powerUp.x + powerUp.width/2, 
+                    powerUp.y + powerUp.height/2, 
+                    5, 
+                    powerUp.width/2, 
+                    powerUp.width/4
+                );
+                
+                // 添加发光效果
+                ctx.shadowColor = powerUp.color;
+                ctx.shadowBlur = 10;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+        }
+        
+        // 绘制星星函数
+        function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+            
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+        }
+        
+        // 绘制背景
+        function drawBackground() {
+            // 渐变天空
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 远处山峦
+            ctx.fillStyle = 'rgba(15, 52, 96, 0.7)';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 100);
+            
+            for (let i = 0; i < canvas.width; i += 100) {
+                const height = 60 + Math.sin(i * 0.01) * 30;
+                ctx.lineTo(i, canvas.height - 100 - height);
+            }
+            
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 云朵
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            drawCloud(200, 80, 40);
+            drawCloud(500, 120, 50);
+            drawCloud(700, 60, 30);
+            drawCloud(300, 150, 35);
+        }
+        
+        // 绘制云朵
+        function drawCloud(x, y, size) {
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.8, y - size * 0.2, size * 0.8, 0, Math.PI * 2);
+            ctx.arc(x + size * 1.5, y, size * 0.9, 0, Math.PI * 2);
+            ctx.arc(x + size * 1.2, y + size * 0.3, size * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // 更新游戏状态
+        function updateGame(deltaTime) {
+            if (!gameRunning || gamePaused) return;
+            
+            // 更新游戏运行时间
+            gameElapsedTime += deltaTime;
+            
+            // 更新分数（随时间增加）
+            score += Math.floor(deltaTime * 0.1);
+            document.getElementById('scoreValue').textContent = score;
+            
+            // 速度随时间缓慢递增（每30秒增加0.5速度）
+            // 初始速度3.0，最大速度限制在15.0
+            const timeInSeconds = gameElapsedTime / 1000;
+            gameSpeed = 3.0 + (timeInSeconds / 30) * 0.5;
+            gameSpeed = Math.min(gameSpeed, 15.0); // 最大速度限制
+            
+            updateSpeedDisplay();
+            
+            // 玩家跳跃物理
+            if (player.jumping) {
+                player.y -= player.jumpVelocity;
+                player.jumpVelocity -= player.gravity;
+                
+                // 落地检测
+                if (player.y >= canvas.height - ground.height - player.height) {
+                    player.y = canvas.height - ground.height - player.height;
+                    player.jumping = false;
+                    player.jumpVelocity = 0;
+                    player.jumpCount = 0;
+                    player.doubleJumpAvailable = true;
+                    updateJumpIndicator();
+                }
+            }
+            
+            // 移动障碍物 - 统一使用gameSpeed
+            obstacles.forEach(obstacle => {
+                obstacle.x -= gameSpeed;
+            });
+            
+            // 移动怪物 - 统一使用gameSpeed
+            monsters.forEach(monster => {
+                monster.x -= gameSpeed;
+            });
+            
+            // 移动道具 - 统一使用gameSpeed
+            powerUps.forEach(powerUp => {
+                if (!powerUp.collected) {
+                    powerUp.x -= gameSpeed;
+                }
+            });
+            
+            // 移除屏幕外的元素并创建新元素
+            obstacles = obstacles.filter(obstacle => obstacle.x > -obstacle.width);
+            monsters = monsters.filter(monster => monster.x > -monster.width);
+            powerUps = powerUps.filter(powerUp => powerUp.x > -powerUp.width || !powerUp.collected);
+            
+            // 随机创建新元素 - 调整到适中密度
+            if (Math.random() < 0.015) createObstacle(); // 增加障碍物生成概率
+            if (Math.random() < 0.006) createMonster(); // 稍微增加怪物生成概率
+            if (Math.random() < 0.012) createPowerUp();
+            
+            // 碰撞检测
+            checkCollisions();
+        }
+        
+        // 碰撞检测
+        function checkCollisions() {
+            // 检测障碍物碰撞
+            for (let obstacle of obstacles) {
+                if (isColliding(player, obstacle)) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // 检测怪物碰撞
+            for (let monster of monsters) {
+                if (isColliding(player, monster)) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // 检测道具收集
+            for (let powerUp of powerUps) {
+                if (!powerUp.collected && isColliding(player, powerUp)) {
+                    powerUp.collected = true;
+                    score += 100;
+                    document.getElementById('scoreValue').textContent = score;
+                }
+            }
+        }
+        
+        // 碰撞检测辅助函数
+        function isColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            
+            // 保存当前分数
+            saveScore();
+            
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+        
+        // 绘制游戏
+        function drawGame() {
+            // 清除画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制所有元素
+            drawBackground();
+            drawGround();
+            drawObstacles();
+            drawMonsters();
+            drawPowerUps();
+            drawPlayer();
+            
+            // 如果游戏暂停，显示暂停文字
+            if (gamePaused) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.font = 'bold 48px Arial';
+                ctx.fillStyle = '#4cc9f0';
+                ctx.textAlign = 'center';
+                ctx.fillText('游戏暂停', canvas.width / 2, canvas.height / 2);
+                
+                ctx.font = '24px Arial';
+                ctx.fillStyle = 'white';
+                ctx.fillText('点击屏幕或按空格键继续', canvas.width / 2, canvas.height / 2 + 50);
+            }
+        }
+        
+        // 游戏主循环 - 修复暂停后速度变快的bug
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            
+            // 如果游戏暂停，不更新时间相关的逻辑
+            if (!gamePaused) {
+                const deltaTime = timestamp - lastTime;
+                lastTime = timestamp;
+                
+                updateGame(deltaTime);
+            }
+            
+            drawGame();
+            
+            if (gameRunning) {
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        // 开始/重新开始游戏
+        function startGame() {
+            // 如果游戏正在运行，先停止
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            
+            // 重置游戏状态
+            gameRunning = true;
+            gamePaused = false;
+            lastTime = 0;
+            
+            // 初始化游戏
+            initGame();
+            
+            // 更新按钮文本
+            document.getElementById('startBtn').textContent = '重新开始';
+            
+            // 开始游戏循环
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        // 暂停/继续游戏 - 修复暂停逻辑
+        function togglePause() {
+            if (!gameRunning) return;
+            
+            gamePaused = !gamePaused;
+            document.getElementById('pauseBtn').textContent = gamePaused ? '继续' : '暂停';
+            
+            if (gamePaused) {
+                // 记录暂停开始时间，用于修复暂停后速度变快的bug
+                pauseStartTime = performance.now();
+            } else {
+                // 继续游戏时，调整lastTime以补偿暂停时间
+                const pauseDuration = performance.now() - pauseStartTime;
+                lastTime += pauseDuration;
+            }
+        }
+        
+        // 跳跃功能 - 支持二段跳
+        function jump() {
+            if (!gameRunning || gamePaused) return;
+            
+            // 如果角色在地面上，可以进行第一次跳跃
+            if (!player.jumping) {
+                player.jumping = true;
+                player.jumpCount = 1;
+                player.jumpVelocity = player.jumpPower;
+                player.doubleJumpAvailable = true;
+                updateJumpIndicator();
+            } 
+            // 如果角色在空中且还有二段跳可用
+            else if (player.jumping && player.doubleJumpAvailable && player.jumpCount < 2) {
+                player.jumpCount = 2;
+                player.jumpVelocity = player.doubleJumpPower;
+                player.doubleJumpAvailable = false;
+                updateJumpIndicator();
+            }
+        }
+        
+        // 事件监听
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('pauseBtn').addEventListener('click', togglePause);
+        document.getElementById('playAgainBtn').addEventListener('click', startGame);
+        
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (!gameRunning) {
+                    startGame();
+                } else {
+                    jump();
+                }
+                e.preventDefault();
+            }
+            
+            if (e.code === 'KeyP') {
+                togglePause();
+            }
+        });
+        
+        // 点击屏幕跳跃
+        canvas.addEventListener('click', () => {
+            if (!gameRunning) {
+                startGame();
+            } else if (gamePaused) {
+                togglePause();
+            } else {
+                jump();
+            }
+        });
+        
+        // 初始化历史分数
+        initScoreHistory();
+        
+        // 初始绘制
+        initGame();
+        drawGame();
+        
+        // 初始提示
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.font = 'bold 36px Arial';
+        ctx.fillStyle = '#4cc9f0';
+        ctx.textAlign = 'center';
+        ctx.fillText('无限跑酷大冒险', canvas.width / 2, canvas.height / 2 - 50);
+        
+        ctx.font = '20px Arial';
+        ctx.fillStyle = 'white';
+        ctx.fillText('点击屏幕或按空格键开始游戏', canvas.width / 2, canvas.height / 2 + 10);
+        ctx.fillText('按一次空格键跳跃，在空中可以再按一次进行二段跳', canvas.width / 2, canvas.height / 2 + 50);
+        ctx.fillText('避开障碍物和怪物，收集星星获得额外分数', canvas.width / 2, canvas.height / 2 + 90);
+        ctx.fillText('游戏速度会随时间缓慢增加，挑战极限！', canvas.width / 2, canvas.height / 2 + 130);
+    </script>
+<!-- 添加水印 -->
+<div id="watermark" style="
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.3);
+    z-index: 1000;
+    pointer-events: none;
+    font-family: 'Arial', sans-serif;
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+">
+    01142515 詹思越
+</div>
+</body>
+</html>
